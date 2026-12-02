@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rafa · Propostas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a decision desk — calm, numbers first
+   IDEA: the same scouting board, now only with real offers, like contract cards on a table
+   PICTURE: offer cards in arrival order with the score as a big number, school card below
+   COLOUR and TYPE: court blue + ball yellow accent; Barlow Condensed + Inter
+   LAYOUT: weights left, offers right, card and head-to-head full width */
+:root{color-scheme:light dark;--bg:light-dark(#f4f7fb,#0c1622);--panel:light-dark(#fff,#13202f);--ink:light-dark(#0f1c2b,#e8eef5);--mute:light-dark(#5a6b7d,#93a4b6);--court:#1f5a8c;--line:light-dark(#d9e2ec,#253447);--ball:#d8ea3c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--court);color:#fff;padding:22px max(5vw,16px) 22px;position:relative;overflow:hidden}
+header svg{position:absolute;right:-40px;top:-10px;width:420px;height:200px;opacity:.25}
+h1{margin:0;font:700 clamp(32px,5vw,48px)/1.05 "Barlow Condensed",Inter}
+.sub{margin:4px 0 0;color:#d6e4f2;font-size:15px;max-width:60ch}
+main{max-width:1240px;margin:0 auto;padding:24px max(4vw,14px) 48px;display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:22px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+.panel h2{margin:0 0 10px;font:700 24px/1.1 "Barlow Condensed",Inter}
+.w{margin:12px 0}.w label{display:flex;justify-content:space-between;font-weight:600;font-size:15px}
+.w output{font:700 22px "Barlow Condensed",Inter;color:var(--court)}
+input[type=range]{width:100%;height:40px;accent-color:var(--court)}
+select{width:100%;font:16px Inter;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+.reset{margin-top:8px;font:600 14px Inter;background:none;border:0;color:var(--court);cursor:pointer;min-height:44px;padding:0}
+:focus-visible{outline:3px solid var(--ball);outline-offset:2px}
+.seg{display:flex;gap:6px;margin-bottom:10px}.seg button{flex:1;font:600 14px Inter;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--court);color:#fff;border-color:var(--court)}
+.offers{display:grid;gap:10px}
+.of{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px;border-radius:14px;border:2px solid var(--line);cursor:pointer;background:var(--panel)}
+.of[aria-current=true]{border-color:var(--c)}
+.of .n{width:52px;height:52px;border-radius:12px;background:var(--c);color:#fff;display:grid;place-items:center;font:700 26px "Barlow Condensed",Inter}
+.of .t{font-weight:600;line-height:1.25}.of .t small{display:block;color:var(--mute);font-weight:400;font-size:13px}
+.of .s{text-align:right}.of .s b{display:block;font:700 34px/1 "Barlow Condensed",Inter}.of .s small{font-size:12px;color:var(--mute)}
+.of .cost{font:700 18px "Barlow Condensed",Inter;color:var(--court)}
+.cmpb{font:600 13px Inter;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:0 12px;min-height:34px;cursor:pointer;white-space:nowrap;margin-top:6px}
+.cmpb[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.card,.vs{grid-column:1/-1;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:var(--panel)}
+.vs[hidden]{display:none}
+.top{color:#fff;padding:22px 24px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:flex-end}
+.top h2{margin:0;font:700 clamp(28px,4.5vw,44px)/1.05 "Barlow Condensed",Inter}.top p{margin:4px 0 0;opacity:.85}
+.top .big{font:700 clamp(44px,7vw,72px)/1 "Barlow Condensed",Inter;text-align:right}.top .big small{font:14px Inter;display:block;opacity:.85}
+.offerbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line)}
+.offerbar .box{background:light-dark(#fbfdea,#1d2610)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.box{background:var(--panel);padding:14px 18px}.box b{display:block;font-size:13px;color:var(--mute);font-weight:500}
+.box span{font:600 26px/1.15 "Barlow Condensed",Inter}.box em{display:block;font-style:normal;font-size:13px;color:var(--mute)}
+.niche{padding:16px 18px;border-top:1px solid var(--line)}.niche h3{margin:0 0 10px;font:700 20px "Barlow Condensed",Inter}
+.grades{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:10px}
+.gr{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}.gr b{font-size:13px;font-weight:500;color:var(--mute)}
+.g{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font:700 24px "Barlow Condensed",Inter;color:#fff;background:#6b7a8a}
+.g[data-g=A]{background:#2e8b57}.g[data-g=B]{background:#3d7fb8}.g[data-g=C]{background:#d08a1e}.g[data-g=D],.g[data-g=F]{background:#c0392b}
+.note{font-size:13px;color:var(--mute);padding:12px 18px;margin:0;border-top:1px solid var(--line)}
+.vhead{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+.vhead>div{padding:18px 20px;color:#fff}.vhead h3{margin:0;font:700 clamp(20px,3.2vw,32px)/1.05 "Barlow Condensed",Inter}.vhead .r{text-align:right}
+.vhead .mid{background:var(--ink);color:var(--bg);display:grid;place-items:center;padding:12px 18px;text-align:center}.vhead .mid b{font:700 40px/1 "Barlow Condensed",Inter}.vhead .mid small{font-size:12px}
+.vrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,170px) minmax(0,1fr);align-items:center;border-top:1px solid var(--line)}
+.vrow>div{padding:10px 16px}.vrow .l{text-align:right}.vrow .c{text-align:center;font-size:13px;color:var(--mute);font-weight:600}
+.vrow .v{font:600 20px "Barlow Condensed",Inter;display:inline-flex;align-items:center;gap:8px}
+.vrow .w .v::after,.vrow .l.w .v::before{content:"";width:14px;height:14px;border-radius:50%;background:var(--ball)}.vrow .l.w .v::after{display:none}
+.vrow .w{background:light-dark(#f3f8d6,#26300f)}
+.vfoot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;padding:12px 16px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}
+.vfoot button{font:600 14px Inter;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 14px;cursor:pointer}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.vrow{grid-template-columns:minmax(0,1fr) 92px minmax(0,1fr)}.vrow .v{font-size:17px}}
+</style></head><body>
+<header><svg viewBox="0 0 420 200" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="4"><rect x="20" y="20" width="380" height="170"/><line x1="210" y1="20" x2="210" y2="190"/><line x1="20" y1="60" x2="400" y2="60"/><line x1="20" y1="150" x2="400" y2="150"/><line x1="110" y1="60" x2="110" y2="150"/><line x1="310" y1="60" x2="310" y2="150"/><line x1="110" y1="105" x2="310" y2="105"/></g><circle cx="330" cy="40" r="16" fill="#d8ea3c"/></svg>
+<h1>Propostas do Rafa</h1><p class="sub"><a href="index.html" style="color:#d8ea3c;font-weight:600">← Voltar ao mapa de escolas</a><br>Só as ofertas reais, na ordem em que chegaram. A nota usa uma régua fixa, então não muda quando entra uma proposta nova.</p></header>
+<main>
+<section class="panel" aria-label="Pesos"><h2>Seus pesos</h2><div id="ws"></div>
+<div class="w"><label for="pAl">Tamanho da escola</label><select id="pAl"><option>Prefiro grande</option><option>Prefiro pequena</option></select></div>
+<div class="w"><label for="pCi">Porte da cidade</label><select id="pCi"><option>Metrópole</option><option>Cidade média</option><option>Cidade pequena</option></select></div>
+<div class="w"><label for="pCl">Clima no inverno</label><select id="pCl"><option>Mais quente</option><option>Mais frio</option></select></div>
+<button class="reset" id="reset">Voltar ao padrão</button></section>
+<section class="panel" aria-label="Propostas"><h2 id="lt">Propostas</h2>
+<div class="seg" id="ord"><button data-v="c" aria-pressed="true">Ordem de chegada</button><button data-v="s" aria-pressed="false">Por nota</button></div>
+<div class="offers" id="list"></div></section>
+<section class="vs" id="vs" hidden aria-live="polite"></section>
+<section class="card" id="card" aria-live="polite"></section>
+</main>
+<script>
+{
+const P=[{"n":"Denison University","g":2,"dv":"D3","p6":68.85,"u1":11.97,"u6":11.19,"pos":3,"p85":3,"s6":0,"sa":1,"j6":3,"ja":3,"el":14,"us":"LAC ~#38","pct":18.0,"al":2.3,"cid":"Granville, OH","por":"Cidade pequena","tp":-3,"cus":80,"atl":"Não","mer":"Sim (ofereceu)","c":"#C8102E","ni":["A-","B","C+","B-","B","B","B"],"ord":1,"pos_s":"#3","posn":3,"off":25,"tipo":"Financial aid","gar":"A confirmar","data":"nov/2026","nota_pos":"Elenco lido no UTR em 24/11/2026.","ps":"Sim · #409 no Niche","psr":409},{"n":"Florida Gulf Coast University","dv":"D1","p6":74.62,"u1":13.15,"u6":12.16,"posn":9,"pos_s":"#9 ou pior","s6":null,"sa":null,"j6":null,"ja":null,"el":null,"us":"Nac. #318","pct":73.3,"al":14.5,"cid":"Fort Myers, FL","por":"Cidade média","tp":18,"cus":null,"atl":"Sim","fa":"Pública: sem aid por necessidade","c":"#003DA5","ni":["B","A-","A-","B-","A","B","B+"],"ord":2,"off":14,"tipo":"A confirmar (provável bolsa atlética)","gar":"A confirmar","data":"dez/2026","nota_pos":"Elenco do print do app UTR (02/12): 8 jogadores acima de 12.10; a lista continua abaixo, então #9 é o melhor caso. Ano (sênior/júnior) não aparece no print.","ps":"Sim · #403 no Niche","psr":403}];
+const W=[["pos","Posição do Rafa no time",8],["ac","Nível acadêmico (US News)",8],["cu","Custo da proposta",6],["vi","Vida estudantil (Niche)",4],["ps","Psicologia (ranking Niche)",6],["ci","Porte da cidade",4],["al","Tamanho da escola",3],["cl","Clima no inverno",3]];
+const GR=["A+","A","A-","B+","B","B-","C+","C","C-","D+","D","D-","F"];
+const st={w:Object.fromEntries(W.map(x=>[x[0],x[2]])),sel:null,cmp:[],ord:"c"};
+try{const s=JSON.parse(localStorage.getItem("rafa-of")||"null");if(s){st.w={...st.w,...(s.w||{})};st.ord=s.ord||"c";["pAl","pCi","pCl"].forEach(k=>{if(s[k])document.getElementById(k).value=s[k]})}}catch(e){}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?"—":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const cl=v=>Math.max(0,Math.min(10,v));
+$("ws").innerHTML=W.map(([k,l])=>`<div class="w"><label for="w_${k}">${l}<output id="o_${k}"></output></label><input type="range" id="w_${k}" min="0" max="10" step="1"></div>`).join("");
+function score(d){
+ const pAl=$("pAl").value,pCi=$("pCi").value,pCl=$("pCl").value;
+ const s={pos:cl(10*(10-d.posn)/9),ac:cl(10*(1-d.pct/80)),cu:cl(10*(1-d.off/90)),vi:cl(10-GR.indexOf(d.ni[1])*10/8),ps:d.psr?cl(10*(1-Math.min(d.psr,500)/500)):0};
+ const g=cl(10*Math.log(d.al)/Math.log(40));s.al=pAl==="Prefiro grande"?g:10-g;
+ const pv=d.por==="Metrópole"?10:d.por==="Cidade média"?5:0;s.ci=pCi==="Metrópole"?pv:pCi==="Cidade pequena"?10-pv:10-2*Math.abs(pv-5);
+ const t=cl(10*(d.tp+10)/30);s.cl=pCl==="Mais quente"?t:10-t;
+ const sw=W.reduce((a,[k])=>a+st.w[k],0)||1;
+ return {...d,parts:s,tot:W.reduce((a,[k])=>a+st.w[k]*s[k],0)/sw};
+}
+function save(){try{localStorage.setItem("rafa-of",JSON.stringify({w:st.w,ord:st.ord,pAl:$("pAl").value,pCi:$("pCi").value,pCl:$("pCl").value}))}catch(e){}}
+function render(){
+ W.forEach(([k])=>{$("w_"+k).value=st.w[k];$("o_"+k).textContent=st.w[k]});
+ document.querySelectorAll("#ord button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===st.ord));
+ const r=P.map(score);const L=st.ord==="s"?[...r].sort((a,b)=>b.tot-a.tot):[...r].sort((a,b)=>a.ord-b.ord);
+ if(!r.some(d=>d.n===st.sel))st.sel=L[0].n;
+ $("lt").textContent="Propostas · "+r.length;
+ $("list").innerHTML=L.map(d=>`<div class="of" tabindex="0" data-n="${esc(d.n)}" aria-current="${d.n===st.sel}" style="--c:${d.c}"><span class="n">${d.ord}</span><span class="t">${esc(d.n)}<small>${d.dv} · Rafa ${esc(d.pos_s)} · ${esc(d.us)} · recebida ${esc(d.data)}</small><span class="cost">US$ ${d.off} mil/ano</span><br><button class="cmpb" data-c="${esc(d.n)}" aria-pressed="${st.cmp.includes(d.n)}">${st.cmp.includes(d.n)?"✓ Comparando":"Comparar"}</button></span><span class="s"><b>${d.tot.toFixed(1)}</b><small>nota</small></span></div>`).join("");
+ const d=r.find(x=>x.n===st.sel);
+ const bx=(b,s,e="")=>`<div class="box"><b>${b}</b><span>${s}</span>${e?`<em>${e}</em>`:""}</div>`;
+ $("card").innerHTML=`<div class="top" style="background:${d.c}"><div><h2>${esc(d.n)}</h2><p>Proposta ${d.ord} · ${d.dv} · ${esc(d.cid)}</p></div><div class="big">${d.tot.toFixed(1)}<small>nota com seus pesos</small></div></div>
+ <div class="offerbar">${bx("A família paga por ano","US$ "+d.off+" mil")}${bx("Total em 4 anos","US$ "+(d.off*4)+" mil")}${bx("Tipo de ajuda",esc(d.tipo))}${bx("Garantido por 4 anos?",esc(d.gar))}</div>
+ <div class="grid">${bx("Rafa no time (UTR 11.63)",esc(d.pos_s),esc(d.nota_pos))}${bx("Power 6",d.p6.toFixed(2),"UTR #1 "+esc(d.u1)+" · #6 "+esc(d.u6))}${bx("Saem em 2027 (seniors)",d.s6==null?"—":d.s6+" do top 6",d.s6==null?"ano dos jogadores não disponível":d.sa+" no elenco")}${bx("US News",esc(d.us),"percentil "+d.pct+"% na lista")}${bx("Alunos de graduação",d.al+" mil")}${bx("Cidade",esc(d.por),esc(d.cid))}${bx("Temperatura em janeiro",d.tp+" °C")}${bx("Psicologia",esc(d.ps),"ranking Niche de psicologia (graduação)")}</div>
+ <div class="niche"><h3>Niche · notas dos alunos</h3><div class="grades">${["Geral","Vida estudantil","Campus","Localização","Segurança","Festas","Esportes"].map((l,k)=>`<div class="gr"><span class="g" data-g="${esc(d.ni[k][0])}">${esc(d.ni[k])}</span><b>${l}</b></div>`).join("")}</div></div>
+ <p class="note">Notas de 0–10 por critério: posição ${d.parts.pos.toFixed(1)} · acadêmico ${d.parts.ac.toFixed(1)} · custo ${d.parts.cu.toFixed(1)} · vida estudantil ${d.parts.vi.toFixed(1)} · psicologia ${d.parts.ps.toFixed(1)} · cidade ${d.parts.ci.toFixed(1)} · tamanho ${d.parts.al.toFixed(1)} · clima ${d.parts.cl.toFixed(1)}. Réguas fixas: #1 no time = 10, #10 = 0; custo US$ 0 = 10, US$ 90 mil = 0; Niche A+ = 10, C = 1,3; psicologia #1 = 10, #500 ou sem ranking = 0.</p>`;
+ st.cmp=st.cmp.filter(n=>P.some(x=>x.n===n));
+ const vs=$("vs");
+ if(st.cmp.length<2){vs.hidden=true;vs.innerHTML=""}else{
+  const A=r.find(x=>x.n===st.cmp[0]),B=r.find(x=>x.n===st.cmp[1]);
+  const pAl=$("pAl").value,pCi=$("pCi").value,pCl=$("pCl").value;
+  const R=[["Nota final (seus pesos)",d=>d.tot.toFixed(1),d=>d.tot],["Custo por ano",d=>"US$ "+d.off+" mil",d=>-d.off],["Total em 4 anos",d=>"US$ "+d.off*4+" mil",null],["Rafa no time",d=>d.pos_s,d=>-d.posn],["Nível do time (Power 6)",d=>d.p6.toFixed(2),null],["US News",d=>d.us,d=>-d.pct],["Vida estudantil (Niche)",d=>d.ni[1],d=>-GR.indexOf(d.ni[1])],["Segurança (Niche)",d=>d.ni[4],d=>-GR.indexOf(d.ni[4])],["Tamanho",d=>d.al+" mil alunos",d=>d.parts.al],["Cidade",d=>d.por,d=>d.parts.ci],["Clima",d=>d.tp+" °C em jan",d=>d.parts.cl],["Psicologia (ranking Niche)",d=>d.psr?"#"+d.psr:"Sem ranking",d=>d.psr?-d.psr:-9999]];
+  let wa=0,wb=0;
+  const rows=R.map(([lab,f,k])=>{let ca="",cb="";if(k){const a=k(A),b=k(B);if(a>b){ca="w";wa++}else if(b>a){cb="w";wb++}}return `<div class="vrow"><div class="l ${ca}"><span class="v">${esc(f(A))}</span></div><div class="c">${esc(lab)}</div><div class="${cb}"><span class="v">${esc(f(B))}</span></div></div>`}).join("");
+  vs.hidden=false;
+  vs.innerHTML=`<div class="vhead"><div style="background:${A.c}"><h3>${esc(A.n)}</h3></div><div class="mid"><b>${wa}–${wb}</b><small>critérios vencidos</small></div><div class="r" style="background:${B.c}"><h3>${esc(B.n)}</h3></div></div>${rows}<div class="vfoot"><span>A bolinha marca quem ganha em cada linha. Power 6 é só referência.</span><button id="vclose">Fechar comparação</button></div>`;
+  $("vclose").onclick=()=>{st.cmp=[];render()};
+ }
+ save();
+}
+W.forEach(([k])=>$("w_"+k).addEventListener("input",e=>{st.w[k]=+e.target.value;render()}));
+["pAl","pCi","pCl"].forEach(id=>$(id).addEventListener("change",render));
+document.querySelectorAll("#ord button").forEach(b=>b.addEventListener("click",()=>{st.ord=b.dataset.v;render()}));
+$("list").addEventListener("click",e=>{const cb=e.target.closest(".cmpb");if(cb){const n=cb.dataset.c;st.cmp=st.cmp.includes(n)?st.cmp.filter(x=>x!==n):[...st.cmp,n].slice(-2);render();if(st.cmp.length===2)$("vs").scrollIntoView({block:"start"});return}const o=e.target.closest(".of");if(o){st.sel=o.dataset.n;render()}});
+$("list").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&!e.target.closest(".cmpb")){const o=e.target.closest(".of");if(o){e.preventDefault();st.sel=o.dataset.n;render()}}});
+$("reset").addEventListener("click",()=>{W.forEach(([k,,v])=>st.w[k]=v);$("pAl").value="Prefiro grande";$("pCi").value="Metrópole";$("pCl").value="Mais quente";render()});
+render();
+}
+</script></body></html>
