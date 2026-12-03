@@ -84,6 +84,7 @@ ol{list-style:none;margin:0;padding:0}
 .tk::before{content:"";width:10px;height:10px;border-radius:3px;border:1.5px solid currentColor}
 .tk[aria-pressed=true]{background:#2e8b57;border-color:#2e8b57;color:#fff}
 .tk[aria-pressed=true]::before{background:#fff;border-color:#fff;box-shadow:inset 0 0 0 2px #2e8b57}
+.mbtn{display:flex;align-items:center;justify-content:center;min-height:48px;margin:8px 0 4px;border-radius:10px;background:#2e8b57;color:#fff;font:700 15px Inter;text-decoration:none;padding:0 12px;text-align:center}.mtip{font-size:12.5px;color:var(--mute);margin:0 0 8px}.msent{font-size:13px;color:#2e8b57;font-weight:600;margin:8px 0}
 .coach{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 14px;background:var(--bg)}
 .cwho b{display:block;font:700 18px Inter}.cwho span{font-size:13px;color:var(--mute)}
 .cact{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 6px}.cbtn{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);font:600 14px Inter;color:inherit;text-decoration:none;overflow-wrap:anywhere}
@@ -162,8 +163,13 @@ function score(list){
 const TK=[["E-mail enviado","E-mail"],["Técnico respondeu","Resposta"],["Convite para jogar","Convite"],["Bolsa ou financial aid","Bolsa"]];
 let trk={};try{trk=JSON.parse(localStorage.getItem("rafa-ct-track")||"{}")||{}}catch(e){trk={}}
 const tget=(n,i)=>!!(trk[n]&&trk[n][i]);
+let EMT=null;fetch("https://rafa-college-default-rtdb.firebaseio.com/rafa/email.json",{cache:"no-store"}).then(r=>r.json()).then(t=>{if(t&&t.body){EMT=t;render()}}).catch(()=>{});
+const mailBtn=d=>{const c=d.co;if(!c||!c.h[2])return"";if((trk[d.n]||[])[0])return'<div class="msent">✓ E-mail já marcado como enviado</div>';if(!EMT)return'<div class="msent">Carregando modelo de e-mail…</div>';
+const last=c.h[0].trim().split(/\s+/).pop(),fill=s=>s.replace(/\{coach\}/g,last).replace(/\{school\}/g,d.n);
+let u="mailto:"+c.h[2]+"?";const q=[];if(c.a&&c.a[2])q.push("cc="+encodeURIComponent(c.a[2]));q.push("subject="+encodeURIComponent(fill(EMT.subject)));q.push("body="+encodeURIComponent(fill(EMT.body).replace(/\r?\n/g,"\r\n")));u+=q.join("&");
+return `<a class="mbtn" href="${u}">✉ Escrever e-mail para o Coach ${esc(last)}</a><div class="mtip">Abre o Mail pronto${c.a&&c.a[2]?" (com o assistente em cópia)":""}. Antes de enviar: <b>arraste o vídeo para dentro do e-mail</b>, revise e depois marque <b>E-mail</b> aqui embaixo.</div>`};
 const coach=d=>{const c=d.co;if(!c)return '<p class="cnone">Contato ainda não levantado (só fiz as escolas do grupo foco).</p>';const[n,t,e,p]=c.h;const tel=p?p.replace(/[^0-9]/g,""):"";
-return `<div class="coach"><div class="cwho"><b>${esc(n)}</b><span>${esc(t)}</span></div><div class="cact"><a class="cbtn" href="mailto:${esc(e)}">✉ ${esc(e)}</a>${p?`<a class="cbtn" href="tel:+1${tel}">☎ ${esc(p)}</a>`:'<span class="cno">sem telefone no site</span>'}</div>${c.a?`<div class="casst">Assistente: <b>${esc(c.a[0])}</b> (${esc(c.a[1])}) · <a href="mailto:${esc(c.a[2])}">${esc(c.a[2])}</a></div>`:""}${c.x?`<div class="cwarn">⚠ ${esc(c.x)}</div>`:""}<a class="csrc" href="${esc(c.u)}" target="_blank" rel="noopener">fonte: site oficial do time ↗</a></div>`};
+return `<div class="coach"><div class="cwho"><b>${esc(n)}</b><span>${esc(t)}</span></div><div class="cact"><a class="cbtn" href="mailto:${esc(e)}">✉ ${esc(e)}</a>${p?`<a class="cbtn" href="tel:+1${tel}">☎ ${esc(p)}</a>`:'<span class="cno">sem telefone no site</span>'}</div>${c.a?`<div class="casst">Assistente: <b>${esc(c.a[0])}</b> (${esc(c.a[1])}) · <a href="mailto:${esc(c.a[2])}">${esc(c.a[2])}</a></div>`:""}${c.x?`<div class="cwarn">⚠ ${esc(c.x)}</div>`:""}${mailBtn(d)}<a class="csrc" href="${esc(c.u)}" target="_blank" rel="noopener">fonte: site oficial do time ↗</a></div>`};
 const tset=(n,i)=>{const a=(trk[n]||[0,0,0,0]).slice();a[i]=a[i]?0:1;if(a.some(Boolean))trk[n]=a;else delete trk[n];try{localStorage.setItem("rafa-ct-track",JSON.stringify(trk))}catch(e){}};
 const tbtns=(n,full)=>`<span class="trk">${TK.map((t,i)=>`<button class="tk" data-n="${esc(n)}" data-i="${i}" aria-pressed="${tget(n,i)}" title="${t[0]}">${full?t[0]:t[1]}</button>`).join("")}</span>`;
 function save(){try{localStorage.setItem("rafa-ct",JSON.stringify({g:st.g,u:st.u,w:st.w,sel:st.sel,cmp:st.cmp,pAl:$("pAl").value,pCi:$("pCi").value,pCl:$("pCl").value}))}catch(e){}if(window.syncPush)syncPush()}
