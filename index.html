@@ -166,7 +166,7 @@ const coach=d=>{const c=d.co;if(!c)return '<p class="cnone">Contato ainda não l
 return `<div class="coach"><div class="cwho"><b>${esc(n)}</b><span>${esc(t)}</span></div><div class="cact"><a class="cbtn" href="mailto:${esc(e)}">✉ ${esc(e)}</a>${p?`<a class="cbtn" href="tel:+1${tel}">☎ ${esc(p)}</a>`:'<span class="cno">sem telefone no site</span>'}</div>${c.a?`<div class="casst">Assistente: <b>${esc(c.a[0])}</b> (${esc(c.a[1])}) · <a href="mailto:${esc(c.a[2])}">${esc(c.a[2])}</a></div>`:""}${c.x?`<div class="cwarn">⚠ ${esc(c.x)}</div>`:""}<a class="csrc" href="${esc(c.u)}" target="_blank" rel="noopener">fonte: site oficial do time ↗</a></div>`};
 const tset=(n,i)=>{const a=(trk[n]||[0,0,0,0]).slice();a[i]=a[i]?0:1;if(a.some(Boolean))trk[n]=a;else delete trk[n];try{localStorage.setItem("rafa-ct-track",JSON.stringify(trk))}catch(e){}};
 const tbtns=(n,full)=>`<span class="trk">${TK.map((t,i)=>`<button class="tk" data-n="${esc(n)}" data-i="${i}" aria-pressed="${tget(n,i)}" title="${t[0]}">${full?t[0]:t[1]}</button>`).join("")}</span>`;
-function save(){try{localStorage.setItem("rafa-ct",JSON.stringify({g:st.g,u:st.u,w:st.w,sel:st.sel,cmp:st.cmp,pAl:$("pAl").value,pCi:$("pCi").value,pCl:$("pCl").value}))}catch(e){}}
+function save(){try{localStorage.setItem("rafa-ct",JSON.stringify({g:st.g,u:st.u,w:st.w,sel:st.sel,cmp:st.cmp,pAl:$("pAl").value,pCi:$("pCi").value,pCl:$("pCl").value}))}catch(e){}if(window.syncPush)syncPush()}
 function render(){
  W.forEach(([k])=>{$("w_"+k).value=st.w[k];$("o_"+k).textContent=st.w[k]});
  document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",+b.dataset.g===st.g));
@@ -243,5 +243,30 @@ $("ppaste").addEventListener("click",()=>{const ta=$("pta");if(ta.hidden||!ta.va
 $("list").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&!e.target.closest(".cmpb")&&!e.target.closest(".tk")){e.preventDefault();pick(e.target)}});
 $("reset").addEventListener("click",()=>{W.forEach(([k,,v])=>st.w[k]=v);st.u="pos";$("pAl").value="Prefiro grande";$("pCi").value="Metrópole";$("pCl").value="Mais quente";render()});
 render();
+const EK=k=>k.replace(/\./g,"%2E"),DK=k=>k.replace(/%2E/g,".");const W0=Object.fromEntries(W.map(x=>[x[0],x[2]]));
+const SYNC={key:"mapa",
+get:()=>({g:st.g,u:st.u,w:st.w,sel:st.sel||"",cmp:st.cmp,pAl:$("pAl").value,pCi:$("pCi").value,pCl:$("pCl").value,trk:Object.fromEntries(Object.entries(trk).map(([k,v])=>[EK(k),v]))}),
+set:r=>{if(r.g)st.g=r.g;if(r.u)st.u=r.u;st.w={...W0,...(r.w||{})};st.sel=r.sel||null;st.cmp=r.cmp||[];["pAl","pCi","pCl"].forEach(k=>{if(r[k])$(k).value=r[k]});trk={};Object.entries(r.trk||{}).forEach(([k,v])=>{const a=[0,1,2,3].map(i=>v&&v[i]?1:0);if(a.some(Boolean))trk[DK(k)]=a});try{localStorage.setItem("rafa-ct-track",JSON.stringify(trk))}catch(e){}},
+meaningful:()=>Object.keys(trk).length>0||st.u!=="pos"||Object.keys(W0).some(k=>st.w[k]!==W0[k]),
+merge:o=>{Object.entries(o.trk||{}).forEach(([k,v])=>{const n=DK(k),a=(trk[n]||[0,0,0,0]).slice();[0,1,2,3].forEach(i=>{if(v&&v[i])a[i]=1});if(a.some(Boolean))trk[n]=a});try{localStorage.setItem("rafa-ct-track",JSON.stringify(trk))}catch(e){}},
+render:()=>render()};
+(()=>{const URL="https://rafa-college-default-rtdb.firebaseio.com/rafa/"+SYNC.key+".json",FLAG="rafa-sync1-"+SYNC.key;
+let ready=false,M=false,lastTxt=null,lastSent=null,timer=null,editAt=0,busy=false;
+const pill=document.createElement("div");pill.id="syncpill";pill.style.cssText="position:fixed;top:8px;right:8px;z-index:99;font:600 11px Inter,sans-serif;padding:3px 8px;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;pointer-events:none";pill.textContent="conectando…";document.body.appendChild(pill);
+const ok=v=>{pill.textContent=v?"● sincronizado":"○ sem conexão";pill.style.background=v?"rgba(46,139,87,.85)":"rgba(160,60,40,.85)"};
+const cur=()=>JSON.stringify(SYNC.get());
+async function put(){const body=JSON.stringify({...SYNC.get(),m:M});busy=true;try{const r=await fetch(URL,{method:"PUT",body});if(!r.ok)throw 0;lastSent=cur();lastTxt=await (await fetch(URL,{cache:"no-store"})).text();ok(true)}catch(e){ok(false);lastSent=null}busy=false}
+window.syncPush=()=>{if(!ready)return;if(cur()===lastSent)return;editAt=Date.now();clearTimeout(timer);timer=setTimeout(put,400)};
+function apply(r){SYNC.set(r);lastSent=cur();SYNC.render()}
+async function poll(){if(!ready||busy||Date.now()-editAt<2500)return;try{const txt=await (await fetch(URL,{cache:"no-store"})).text();ok(true);if(txt===lastTxt)return;lastTxt=txt;const r=JSON.parse(txt);if(r){M=M||!!r.m;apply(r)}}catch(e){ok(false)}}
+async function init(){let r=null,txt;try{txt=await (await fetch(URL,{cache:"no-store"})).text();r=JSON.parse(txt);ok(true)}catch(e){ok(false);ready=true;setInterval(poll,3000);return}
+ const first=!localStorage.getItem(FLAG),mine=SYNC.meaningful();
+ if(!r){M=mine;ready=true;await put()}
+ else if(first&&(!r.m&&mine)){M=true;if(SYNC.merge)SYNC.merge(r);ready=true;await put()}
+ else{M=!!r.m||(first&&mine);lastTxt=txt;if(first&&SYNC.merge){const loc=SYNC.get();apply(r);SYNC.merge(loc,true);SYNC.render()}else apply(r);ready=true;if(first&&SYNC.merge&&cur()!==lastSent)await put()}
+ try{localStorage.setItem(FLAG,"1")}catch(e){}
+ setInterval(poll,3000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)poll()});addEventListener("focus",poll)}
+init()})();
+
 }
 </script></body></html>

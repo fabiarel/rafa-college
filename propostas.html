@@ -102,7 +102,7 @@ function score(d){
  const sw=W.reduce((a,[k])=>a+st.w[k],0)||1;
  return {...d,parts:s,tot:W.reduce((a,[k])=>a+st.w[k]*s[k],0)/sw};
 }
-function save(){try{localStorage.setItem("rafa-of",JSON.stringify({w:st.w,ord:st.ord,pAl:$("pAl").value,pCi:$("pCi").value,pCl:$("pCl").value}))}catch(e){}}
+function save(){try{localStorage.setItem("rafa-of",JSON.stringify({w:st.w,ord:st.ord,pAl:$("pAl").value,pCi:$("pCi").value,pCl:$("pCl").value}))}catch(e){}if(window.syncPush)syncPush()}
 function render(){
  W.forEach(([k])=>{$("w_"+k).value=st.w[k];$("o_"+k).textContent=st.w[k]});
  document.querySelectorAll("#ord button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===st.ord));
@@ -138,5 +138,29 @@ $("list").addEventListener("click",e=>{const cb=e.target.closest(".cmpb");if(cb)
 $("list").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&!e.target.closest(".cmpb")){const o=e.target.closest(".of");if(o){e.preventDefault();st.sel=o.dataset.n;render()}}});
 $("reset").addEventListener("click",()=>{W.forEach(([k,,v])=>st.w[k]=v);$("pAl").value="Prefiro grande";$("pCi").value="Metrópole";$("pCl").value="Mais quente";render()});
 render();
+const W0=Object.fromEntries(W.map(x=>[x[0],x[2]]));
+const SYNC={key:"propostas",
+get:()=>({w:st.w,ord:st.ord,sel:st.sel||"",cmp:st.cmp,pAl:$("pAl").value,pCi:$("pCi").value,pCl:$("pCl").value}),
+set:r=>{st.w={...W0,...(r.w||{})};if(r.ord)st.ord=r.ord;st.sel=r.sel||null;st.cmp=r.cmp||[];["pAl","pCi","pCl"].forEach(k=>{if(r[k])$(k).value=r[k]})},
+meaningful:()=>st.ord!=="c"||Object.keys(W0).some(k=>st.w[k]!==W0[k]),
+render:()=>render()};
+(()=>{const URL="https://rafa-college-default-rtdb.firebaseio.com/rafa/"+SYNC.key+".json",FLAG="rafa-sync1-"+SYNC.key;
+let ready=false,M=false,lastTxt=null,lastSent=null,timer=null,editAt=0,busy=false;
+const pill=document.createElement("div");pill.id="syncpill";pill.style.cssText="position:fixed;top:8px;right:8px;z-index:99;font:600 11px Inter,sans-serif;padding:3px 8px;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;pointer-events:none";pill.textContent="conectando…";document.body.appendChild(pill);
+const ok=v=>{pill.textContent=v?"● sincronizado":"○ sem conexão";pill.style.background=v?"rgba(46,139,87,.85)":"rgba(160,60,40,.85)"};
+const cur=()=>JSON.stringify(SYNC.get());
+async function put(){const body=JSON.stringify({...SYNC.get(),m:M});busy=true;try{const r=await fetch(URL,{method:"PUT",body});if(!r.ok)throw 0;lastSent=cur();lastTxt=await (await fetch(URL,{cache:"no-store"})).text();ok(true)}catch(e){ok(false);lastSent=null}busy=false}
+window.syncPush=()=>{if(!ready)return;if(cur()===lastSent)return;editAt=Date.now();clearTimeout(timer);timer=setTimeout(put,400)};
+function apply(r){SYNC.set(r);lastSent=cur();SYNC.render()}
+async function poll(){if(!ready||busy||Date.now()-editAt<2500)return;try{const txt=await (await fetch(URL,{cache:"no-store"})).text();ok(true);if(txt===lastTxt)return;lastTxt=txt;const r=JSON.parse(txt);if(r){M=M||!!r.m;apply(r)}}catch(e){ok(false)}}
+async function init(){let r=null,txt;try{txt=await (await fetch(URL,{cache:"no-store"})).text();r=JSON.parse(txt);ok(true)}catch(e){ok(false);ready=true;setInterval(poll,3000);return}
+ const first=!localStorage.getItem(FLAG),mine=SYNC.meaningful();
+ if(!r){M=mine;ready=true;await put()}
+ else if(first&&(!r.m&&mine)){M=true;if(SYNC.merge)SYNC.merge(r);ready=true;await put()}
+ else{M=!!r.m||(first&&mine);lastTxt=txt;if(first&&SYNC.merge){const loc=SYNC.get();apply(r);SYNC.merge(loc,true);SYNC.render()}else apply(r);ready=true;if(first&&SYNC.merge&&cur()!==lastSent)await put()}
+ try{localStorage.setItem(FLAG,"1")}catch(e){}
+ setInterval(poll,3000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)poll()});addEventListener("focus",poll)}
+init()})();
+
 }
 </script></body></html>
