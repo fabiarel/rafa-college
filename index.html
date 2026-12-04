@@ -85,6 +85,20 @@ ol{list-style:none;margin:0;padding:0}
 .tk[aria-pressed=true]{background:#2e8b57;border-color:#2e8b57;color:#fff}
 .tk[aria-pressed=true]::before{background:#fff;border-color:#fff;box-shadow:inset 0 0 0 2px #2e8b57}
 .mbtn{display:flex;align-items:center;justify-content:center;min-height:48px;margin:8px 0 4px;border-radius:10px;background:#2e8b57;color:#fff;font:700 15px Inter;text-decoration:none;padding:0 12px;text-align:center}.mtip{font-size:12.5px;color:var(--mute);margin:0 0 8px}.msent{font-size:13px;color:#2e8b57;font-weight:600;margin:8px 0}
+.tg{font:600 11px Inter;font-style:normal;border:1px solid var(--line);border-radius:999px;padding:3px 8px;color:var(--mute);white-space:nowrap}
+.tgok{background:#2e8b57;border-color:#2e8b57;color:#fff}.tgno{background:#a33;border-color:#a33;color:#fff}.tgp{border-color:#c9a227;color:#c9a227}.tgw{background:#c9a227;border-color:#c9a227;color:#111}.tgx{background:var(--mute);border-color:var(--mute);color:var(--bg)}
+.row.closed{opacity:.45}
+.row .trk{flex-wrap:wrap;overflow:visible;gap:4px}
+.tpanel{display:flex;flex-direction:column;gap:12px;margin-top:6px}.tpanel.locked .trow{opacity:.55}
+.trow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.tl b{display:block;font:700 15px Inter}.tl span{font-size:13px;color:var(--mute)}.tl .st-wait{color:#c9a227;font-weight:600}.tl .st-resp{color:#2e8b57;font-weight:600}
+.tb{display:flex;gap:8px;align-items:center}
+.ta{font:600 14px Inter;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:inherit;cursor:pointer}
+.ta:disabled{opacity:.4;cursor:not-allowed}.ta.tlink{border:none;background:none;text-decoration:underline;color:var(--mute);padding:0 6px}
+.tseg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.tseg .ta{border:none;border-radius:0;min-width:64px}
+.tseg .ta+.ta{border-left:1px solid var(--line)}.tseg .ta[data-v="1"][aria-pressed=true]{background:#2e8b57;color:#fff}.tseg .ta[data-v="-1"][aria-pressed=true]{background:#a33;color:#fff}.tseg .ta[data-v="0"][aria-pressed=true]{background:var(--line)}
+.tend{display:flex;gap:10px;align-items:center;justify-content:space-between}.tend span{font-size:13px;color:var(--mute)}.tclose{border-color:#a33;color:#a33}
+.tpend{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px;border-radius:10px;background:rgba(201,162,39,.15);font-weight:600}.tmain{background:#2e8b57;color:#fff;border-color:#2e8b57}
 .coach{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 14px;background:var(--bg)}
 .cwho b{display:block;font:700 18px Inter}.cwho span{font-size:13px;color:var(--mute)}
 .cact{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 6px}.cbtn{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);font:600 14px Inter;color:inherit;text-decoration:none;overflow-wrap:anywhere}
@@ -162,16 +176,37 @@ function score(list){
 }
 const TK=[["E-mail enviado","E-mail"],["Técnico respondeu","Resposta"],["Convite para jogar","Convite"],["Bolsa ou financial aid","Bolsa"]];
 let trk={};try{trk=JSON.parse(localStorage.getItem("rafa-ct-track")||"{}")||{}}catch(e){trk={}}
-const tget=(n,i)=>!!(trk[n]&&trk[n][i]);
+const NT=v=>{if(Array.isArray(v))return{e:v[0]?[0]:[],r:v[1]?[0]:[],o:v[2]?1:0,b:v[3]?1:0,x:0};v=v&&typeof v==="object"?v:{};const A=a=>(Array.isArray(a)?a:(a&&typeof a==="object"?Object.values(a):[])).filter(x=>typeof x==="number").sort((p,q)=>p-q);return{e:A(v.e),r:A(v.r),o:[1,-1].includes(+v.o)?+v.o:0,b:[1,-1].includes(+v.b)?+v.b:0,x:v.x?1:0}};
+const TEMPTY=t=>!t.e.length&&!t.r.length&&!t.o&&!t.b&&!t.x;
+const tnorm=()=>{for(const k of Object.keys(trk)){const t=NT(trk[k]);if(TEMPTY(t))delete trk[k];else trk[k]=t}};tnorm();
+const T=n=>NT(trk[n]);
+const tsave=()=>{try{localStorage.setItem("rafa-ct-track",JSON.stringify(trk))}catch(e){}};
+const tput=(n,t)=>{if(TEMPTY(t))delete trk[n];else trk[n]=t;tsave()};
+const fd=ms=>{const d=new Date(ms);return String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")};
+const tstat=t=>{if(!t.e.length)return{k:"none",s:"Sem contato"};const le=t.e[t.e.length-1],lr=t.r.length?t.r[t.r.length-1]:-1;if(lr>=le)return{k:"resp",s:"respondeu"+(lr>0?" em "+fd(lr):"")};const dd=le>0?Math.floor((Date.now()-le)/864e5):null;return{k:"wait",s:"aguardando resposta"+(dd!==null?(dd<1?" (enviado hoje)":" há "+dd+(dd===1?" dia":" dias")):""),d:dd}};
+let PEND=null;
 let EMT=null;fetch("https://rafa-college-default-rtdb.firebaseio.com/rafa/email.json",{cache:"no-store"}).then(r=>r.json()).then(t=>{if(t&&t.body){EMT=t;render()}}).catch(()=>{});
-const mailBtn=d=>{const c=d.co;if(!c||!c.h[2])return"";if((trk[d.n]||[])[0])return'<div class="msent">✓ E-mail já marcado como enviado</div>';if(!EMT)return'<div class="msent">Carregando modelo de e-mail…</div>';
+const mailBtn=d=>{const c=d.co;if(!c||!c.h[2])return"";const tt=T(d.n);if(tt.x)return'';const FU=tt.e.length>0;if(FU&&!(EMT&&EMT.fu_body))return'<div class="msent">Já tem e-mail registrado. O modelo de follow-up ainda não foi liberado.</div>';if(!EMT)return'<div class="msent">Carregando modelo de e-mail…</div>';
 const last=c.h[0].trim().split(/\s+/).pop(),fill=s=>s.replace(/\{coach\}/g,last).replace(/\{school\}/g,d.n);
-let u="mailto:"+c.h[2]+"?";const q=[];if(c.a&&c.a[2])q.push("cc="+encodeURIComponent(c.a[2]));q.push("subject="+encodeURIComponent(fill(EMT.subject)));q.push("body="+encodeURIComponent(fill(EMT.body).replace(/\r?\n/g,"\r\n")));u+=q.join("&");
-return `<a class="mbtn" href="${u}">✉ Escrever e-mail para o Coach ${esc(last)}</a><div class="mtip">Abre o Mail pronto${c.a&&c.a[2]?" (com o assistente em cópia)":""}. Antes de enviar: <b>arraste o vídeo para dentro do e-mail</b>, revise e depois marque <b>E-mail</b> aqui embaixo.</div>`};
+let u="mailto:"+c.h[2]+"?";const q=[];if(c.a&&c.a[2])q.push("cc="+encodeURIComponent(c.a[2]));q.push("subject="+encodeURIComponent(fill(FU?EMT.fu_subject:EMT.subject)));q.push("body="+encodeURIComponent(fill(FU?EMT.fu_body:EMT.body).replace(/\r?\n/g,"\r\n")));u+=q.join("&");
+return `<a class="mbtn" data-n="${esc(d.n)}" href="${u}">✉ ${FU?"Escrever follow-up":"Escrever e-mail"} para o Coach ${esc(last)}</a><div class="mtip">${FU?"<b>Follow-up:</b> troque ou apague a linha entre colchetes antes de enviar. ":""}Abre o Mail pronto${c.a&&c.a[2]?" (com o assistente em cópia)":""}. Antes de enviar: <b>arraste o vídeo para dentro do e-mail</b>, revise e depois confirme o envio aqui embaixo.</div>`};
 const coach=d=>{const c=d.co;if(!c)return '<p class="cnone">Contato ainda não levantado (só fiz as escolas do grupo foco).</p>';const[n,t,e,p]=c.h;const tel=p?p.replace(/[^0-9]/g,""):"";
 return `<div class="coach"><div class="cwho"><b>${esc(n)}</b><span>${esc(t)}</span></div><div class="cact"><a class="cbtn" href="mailto:${esc(e)}">✉ ${esc(e)}</a>${p?`<a class="cbtn" href="tel:+1${tel}">☎ ${esc(p)}</a>`:'<span class="cno">sem telefone no site</span>'}</div>${c.a?`<div class="casst">Assistente: <b>${esc(c.a[0])}</b> (${esc(c.a[1])}) · <a href="mailto:${esc(c.a[2])}">${esc(c.a[2])}</a></div>`:""}${c.x?`<div class="cwarn">⚠ ${esc(c.x)}</div>`:""}${mailBtn(d)}<a class="csrc" href="${esc(c.u)}" target="_blank" rel="noopener">fonte: site oficial do time ↗</a></div>`};
-const tset=(n,i)=>{const a=(trk[n]||[0,0,0,0]).slice();a[i]=a[i]?0:1;if(a.some(Boolean))trk[n]=a;else delete trk[n];try{localStorage.setItem("rafa-ct-track",JSON.stringify(trk))}catch(e){}};
-const tbtns=(n,full)=>`<span class="trk">${TK.map((t,i)=>`<button class="tk" data-n="${esc(n)}" data-i="${i}" aria-pressed="${tget(n,i)}" title="${t[0]}">${full?t[0]:t[1]}</button>`).join("")}</span>`;
+const YN=(n,f,v,dis)=>`<span class="tseg${dis?" dis":""}">${[[0,"—"],[1,"✓ Sim"],[-1,"✗ Não"]].map(([x,l])=>`<button class="ta" data-n="${esc(n)}" data-a="${f}" data-v="${x}" aria-pressed="${v===x}"${dis?" disabled":""}>${l}</button>`).join("")}</span>`;
+const tbtns=(n,full)=>{const t=T(n),s=tstat(t);
+ if(!full){const p=[];if(t.x)p.push('<i class="tg tgx">Encerrada</i>');if(!t.e.length&&!t.x)p.push('<i class="tg">Sem contato</i>');if(t.e.length)p.push(`<i class="tg">✉ ${t.e.length}</i><i class="tg ${s.k==="wait"?(s.d>=10?"tgw":"tgp"):"tgok"}">${s.k==="wait"?"aguardando"+(s.d!==null&&s.d!==undefined?" "+s.d+"d":""):"respondeu"}</i>`);if(t.o)p.push(`<i class="tg ${t.o>0?"tgok":"tgno"}">Oferta ${t.o>0?"✓":"✗"}</i>`);if(t.b)p.push(`<i class="tg ${t.b>0?"tgok":"tgno"}">Bolsa ${t.b>0?"✓":"✗"}</i>`);return `<span class="trk">${p.join("")}</span>`}
+ const L=t.x,le=t.e.length?t.e[t.e.length-1]:null;
+ return `<div class="tpanel${L?" locked":""}">
+ ${PEND===n&&!L?`<div class="tpend">Enviou o e-mail? <button class="ta tmain" data-n="${esc(n)}" data-a="e+">Sim, registrar envio</button><button class="ta tlink" data-n="${esc(n)}" data-a="pend0">Não enviei</button></div>`:""}
+ <div class="trow"><div class="tl"><b>✉ E-mails enviados: ${t.e.length}</b><span>${t.e.length?(le>0?"último em "+fd(le):"data não registrada"):"nenhum ainda"}</span></div><div class="tb"><button class="ta" data-n="${esc(n)}" data-a="e+"${L?" disabled":""}>+ Registrar e-mail</button>${t.e.length?`<button class="ta tlink" data-n="${esc(n)}" data-a="e-"${L?" disabled":""}>desfazer</button>`:""}</div></div>
+ <div class="trow"><div class="tl"><b>↩ Resposta</b><span class="st-${s.k}">${t.e.length?s.s:"—"}</span></div><div class="tb">${s.k==="wait"?`<button class="ta" data-n="${esc(n)}" data-a="r+"${L?" disabled":""}>Recebi resposta</button>`:""}${t.r.length?`<button class="ta tlink" data-n="${esc(n)}" data-a="r-"${L?" disabled":""}>desfazer</button>`:""}</div></div>
+ <div class="trow"><div class="tl"><b>Oferta (vaga no time)</b></div>${YN(n,"o",t.o,L)}</div>
+ <div class="trow"><div class="tl"><b>Bolsa</b>${t.o!==1&&!L?'<span>libera quando a oferta for "Sim"</span>':""}</div>${YN(n,"b",t.b,L||t.o!==1)}</div>
+ <div class="tend">${L?`<span>Conversa encerrada.</span><button class="ta" data-n="${esc(n)}" data-a="x">Reabrir conversa</button>`:`<button class="ta tclose" data-n="${esc(n)}" data-a="x">Encerrar conversa</button>`}</div>
+ </div>`};
+const tact=(n,a,v)=>{if(a==="pend0"){PEND=null;return}const t=T(n);
+ if(a==="e+"){t.e.push(Date.now());PEND=null}else if(a==="e-")t.e.pop();else if(a==="r+")t.r.push(Date.now());else if(a==="r-")t.r.pop();
+ else if(a==="o"){t.o=v;if(v!==1)t.b=0}else if(a==="b")t.b=v;else if(a==="x")t.x=t.x?0:1;tput(n,t)};
 function save(){try{localStorage.setItem("rafa-ct",JSON.stringify({g:st.g,u:st.u,w:st.w,sel:st.sel,cmp:st.cmp,pAl:$("pAl").value,pCi:$("pCi").value,pCl:$("pCl").value}))}catch(e){}if(window.syncPush)syncPush()}
 function render(){
  W.forEach(([k])=>{$("w_"+k).value=st.w[k];$("o_"+k).textContent=st.w[k]});
@@ -180,7 +215,8 @@ function render(){
  const list=D.filter(d=>st.g===0||d.g===st.g), r=score(list);
  if(!r.some(d=>d.n===st.sel))st.sel=r[0].n;
  $("lt").textContent=(st.g===1?"Foco":st.g===2?"Segundo nível":"Todas")+" · "+r.length+" escolas";
- $("list").innerHTML=r.map((d,i)=>`<li class="row" tabindex="0" data-n="${esc(d.n)}" aria-current="${d.n===st.sel}" style="--sc:${d.c}"><span class="rk">${i+1}</span><span class="nm">${esc(d.n)}<small>${d.dv} · Rafa #${d[st.u]} · ${esc(d.us)}</small>${tbtns(d.n,false)}</span><span class="bar"><i style="width:${(d.tot*10).toFixed(0)}%;background:${d.c}"></i></span><span class="sc">${d.tot.toFixed(1)}</span><button class="cmpb" data-c="${esc(d.n)}" aria-pressed="${st.cmp.includes(d.n)}">${st.cmp.includes(d.n)?"✓ Comparando":"Comparar"}</button></li>`).join("");
+ const ro=[...r.filter(d=>!T(d.n).x),...r.filter(d=>T(d.n).x)];
+ $("list").innerHTML=ro.map((d,i)=>`<li class="row${T(d.n).x?" closed":""}" tabindex="0" data-n="${esc(d.n)}" aria-current="${d.n===st.sel}" style="--sc:${d.c}"><span class="rk">${i+1}</span><span class="nm">${esc(d.n)}<small>${d.dv} · Rafa #${d[st.u]} · ${esc(d.us)}</small>${tbtns(d.n,false)}</span><span class="bar"><i style="width:${(d.tot*10).toFixed(0)}%;background:${d.c}"></i></span><span class="sc">${d.tot.toFixed(1)}</span><button class="cmpb" data-c="${esc(d.n)}" aria-pressed="${st.cmp.includes(d.n)}">${st.cmp.includes(d.n)?"✓ Comparando":"Comparar"}</button></li>`).join("");
  const i=r.findIndex(d=>d.n===st.sel), d=r[i];
  document.documentElement.style.setProperty("--sc",d.c);
  const bx=(b,s,e="")=>`<div class="box"><b>${b}</b><span>${s}</span>${e?`<em>${e}</em>`:""}</div>`;
@@ -200,7 +236,7 @@ function render(){
  ${bx("Psicologia",esc(d.ps),"ranking Niche de psicologia (graduação)")}
  </div><div class="track"><h3>Contato com o técnico</h3>${coach(d)}${tbtns(d.n,true)}</div><div class="niche"><h3>Niche · notas dos alunos</h3><div class="grades">${["Geral","Vida estudantil","Campus","Localização","Segurança","Festas","Esportes"].map((l,k)=>`<div class="gr"><span class="g" data-g="${esc(d.ni[k][0])}">${esc(d.ni[k])}</span><b>${l}</b></div>`).join("")}</div>
  </div><p class="note">Tênis: UTR, elencos 2026-27 lidos em 24/11/2026. US News, alunos, clima e custo são estimativas a verificar. Financial aid: sites oficiais e lista de conselheiros; "a confirmar" ainda não verificado. Contatos dos técnicos: sites oficiais dos times, lidos em 03/12/2026. Niche: notas da página de cada escola e ranking "Best Colleges for Psychology" (niche.com, lidos em 25/11 e 02/12/2026). Notas de 0–10 comparam só dentro do grupo escolhido.</p>`;
- $("pn").innerHTML=TK.map((t,i)=>`<div><b>${Object.values(trk).filter(a=>a[i]).length}</b><span>${t[1]}</span></div>`).join("");
+ {const v=Object.values(trk).map(NT);$("pn").innerHTML=[["Com e-mail",v.filter(t=>t.e.length).length],["Responderam",v.filter(t=>t.r.length).length],["Ofertas",v.filter(t=>t.o===1).length],["Bolsas",v.filter(t=>t.b===1).length]].map(([l,c])=>`<div><b>${c}</b><span>${l}</span></div>`).join("")}
  st.cmp=st.cmp.filter(n=>D.some(x=>x.n===n));
  $("cbar").hidden=st.cmp.length!==1; if(st.cmp.length===1)$("cbar").textContent="Comparando "+st.cmp[0]+" · escolha mais uma escola";
  $("hint").textContent=st.cmp.length===1?"Escolha mais uma escola para comparar com "+st.cmp[0]+".":"Toque em \"Comparar\" em duas escolas para ver o confronto.";
@@ -241,20 +277,20 @@ W.forEach(([k])=>$("w_"+k).addEventListener("input",e=>{st.w[k]=+e.target.value;
 document.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",()=>{st.g=+b.dataset.g;st.sel=null;render()}));
 document.querySelectorAll("#utr button").forEach(b=>b.addEventListener("click",()=>{st.u=b.dataset.v;render()}));
 const pick=el=>{const cb=el.closest(".cmpb");if(cb){const n=cb.dataset.c;st.cmp=st.cmp.includes(n)?st.cmp.filter(x=>x!==n):[...st.cmp,n].slice(-2);render();if(st.cmp.length===2)$("vs").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});return}const li=el.closest(".row");if(li){st.sel=li.dataset.n;render();if(innerWidth<820)$("card").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})}};
-document.addEventListener("click",e=>{const b=e.target.closest(".tk");if(b){e.stopPropagation();tset(b.dataset.n,+b.dataset.i);render()}},true);
-$("list").addEventListener("click",e=>{if(!e.target.closest(".tk"))pick(e.target)});
+document.addEventListener("click",e=>{const b=e.target.closest(".ta");if(b){e.stopPropagation();if(b.disabled)return;tact(b.dataset.n,b.dataset.a,+b.dataset.v);render();return}const m=e.target.closest(".mbtn");if(m){PEND=m.dataset.n;setTimeout(render,400)}},true);
+$("list").addEventListener("click",e=>{if(!e.target.closest(".ta"))pick(e.target)});
 $("pcopy").addEventListener("click",async()=>{const code=JSON.stringify(trk);const ta=$("pta");ta.hidden=false;ta.value=code;ta.select();try{await navigator.clipboard.writeText(code);$("pmsg").textContent="Copiado. Cole num lugar seguro (WhatsApp para você mesmo, notas)."}catch(e){$("pmsg").textContent="Selecione o texto acima e copie manualmente."}});
 $("ppaste").addEventListener("click",()=>{const ta=$("pta");if(ta.hidden||!ta.value.trim()||ta.dataset.mode!=="paste"){ta.hidden=false;ta.value="";ta.dataset.mode="paste";ta.focus();$("pmsg").textContent="Cole o código aqui e toque de novo em \"Colar progresso\".";return}
- try{const o=JSON.parse(ta.value);if(typeof o!=="object"||Array.isArray(o))throw 0;trk=o;localStorage.setItem("rafa-ct-track",JSON.stringify(trk));ta.hidden=true;ta.dataset.mode="";$("pmsg").textContent="Progresso restaurado.";render()}catch(e){$("pmsg").textContent="Código inválido. Confira se copiou tudo."}});
-$("list").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&!e.target.closest(".cmpb")&&!e.target.closest(".tk")){e.preventDefault();pick(e.target)}});
+ try{const o=JSON.parse(ta.value);if(typeof o!=="object"||Array.isArray(o))throw 0;trk=o;tnorm();tsave();ta.hidden=true;ta.dataset.mode="";$("pmsg").textContent="Progresso restaurado.";render()}catch(e){$("pmsg").textContent="Código inválido. Confira se copiou tudo."}});
+$("list").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&!e.target.closest(".cmpb")&&!e.target.closest(".ta")){e.preventDefault();pick(e.target)}});
 $("reset").addEventListener("click",()=>{W.forEach(([k,,v])=>st.w[k]=v);st.u="pos";$("pAl").value="Prefiro grande";$("pCi").value="Metrópole";$("pCl").value="Mais quente";render()});
 render();
 const EK=k=>k.replace(/\./g,"%2E"),DK=k=>k.replace(/%2E/g,".");const W0=Object.fromEntries(W.map(x=>[x[0],x[2]]));
 const SYNC={key:"mapa",
 get:()=>({g:st.g,u:st.u,w:st.w,sel:st.sel||"",cmp:st.cmp,pAl:$("pAl").value,pCi:$("pCi").value,pCl:$("pCl").value,trk:Object.fromEntries(Object.entries(trk).map(([k,v])=>[EK(k),v]))}),
-set:r=>{if(r.g)st.g=r.g;if(r.u)st.u=r.u;st.w={...W0,...(r.w||{})};st.sel=r.sel||null;st.cmp=r.cmp||[];["pAl","pCi","pCl"].forEach(k=>{if(r[k])$(k).value=r[k]});trk={};Object.entries(r.trk||{}).forEach(([k,v])=>{const a=[0,1,2,3].map(i=>v&&v[i]?1:0);if(a.some(Boolean))trk[DK(k)]=a});try{localStorage.setItem("rafa-ct-track",JSON.stringify(trk))}catch(e){}},
+set:r=>{if(r.g)st.g=r.g;if(r.u)st.u=r.u;st.w={...W0,...(r.w||{})};st.sel=r.sel||null;st.cmp=r.cmp||[];["pAl","pCi","pCl"].forEach(k=>{if(r[k])$(k).value=r[k]});trk={};Object.entries(r.trk||{}).forEach(([k,v])=>{trk[DK(k)]=v});tnorm();tsave()},
 meaningful:()=>Object.keys(trk).length>0||st.u!=="pos"||Object.keys(W0).some(k=>st.w[k]!==W0[k]),
-merge:o=>{Object.entries(o.trk||{}).forEach(([k,v])=>{const n=DK(k),a=(trk[n]||[0,0,0,0]).slice();[0,1,2,3].forEach(i=>{if(v&&v[i])a[i]=1});if(a.some(Boolean))trk[n]=a});try{localStorage.setItem("rafa-ct-track",JSON.stringify(trk))}catch(e){}},
+merge:o=>{Object.entries(o.trk||{}).forEach(([k,v])=>{const n=DK(k),A=T(n),B=NT(v),U=(x,y)=>[...new Set([...x,...y])].sort((p,q)=>p-q);const m={e:U(A.e,B.e),r:U(A.r,B.r),o:A.o||B.o,b:A.b||B.b,x:A.x||B.x};if(m.e.length>1&&m.e[0]===0)m.e.shift();if(m.r.length>1&&m.r[0]===0)m.r.shift();if(!TEMPTY(m))trk[n]=m});tsave()},
 render:()=>render()};
 (()=>{const URL="https://rafa-college-default-rtdb.firebaseio.com/rafa/"+SYNC.key+".json",FLAG="rafa-sync1-"+SYNC.key;
 let ready=false,M=false,lastTxt=null,lastSent=null,timer=null,editAt=0,busy=false;
