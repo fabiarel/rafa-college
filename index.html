@@ -225,7 +225,7 @@ function vsUpd(){
  if(st.g!==3)$("hint").textContent=st.cmp.length===1?"Escolha mais uma escola para comparar com "+st.cmp[0]+".":"Toque em \"Comparar\" em duas escolas para ver o confronto.";
  const vs=$("vs");
  if(st.cmp.length<2){vs.hidden=true;vs.innerHTML="";}else{
-  const all=score(D);const A=all.find(x=>x.n===st.cmp[0]),B=all.find(x=>x.n===st.cmp[1]);
+  const all=st.g===3?score(D.filter(d=>d.fx),true):score(D);const A=all.find(x=>x.n===st.cmp[0]),B=all.find(x=>x.n===st.cmp[1]);
   const FA=t=>!t?0:t.startsWith("Need-blind +")?5:t.startsWith("Need-aware, cobre")?4:t.startsWith("Need-blind, sem")?3:t.startsWith("Limitado: até")?2.5:t.startsWith("Limitado, need")?2:t.startsWith("Limitado / a")?1.5:0;
   const GR=["A+","A","A-","B+","B","B-","C+","C","C-","D+","D","D-","F"];
   const pAl=$("pAl").value,pCi=$("pCi").value,pCl=$("pCl").value,pv=d=>d.por==="Metrópole"?2:d.por==="Cidade média"?1:0;
@@ -257,7 +257,7 @@ function vsUpd(){
 function renderX(){
  const L=D.filter(d=>d.fx).map(d=>({...d,c:d.c||FXC[d.fx]}));
  const fl=L.filter(x=>XF==="all"||(XF==="g"?x.b==="g":XF==="u"?x.b==="u":XF==="c"?!!x.co:x.fx===XF));
- const r=fl.length?score(fl,true):[];
+ const keep=new Set(fl.map(x=>x.n)), r=fl.length?score(L,true).filter(x=>keep.has(x.n)):[];
  const rk=st.u==="p85"?"r85":"r27";
  $("lt").textContent="Lista ampliada · "+r.length+" escolas";
  $("hint").innerHTML=`<span class="xf">${XFL.map(([k,l])=>`<button data-xf="${k}" aria-pressed="${XF===k}">${l}</button>`).join("")}</span>Ordem pelos pesos do painel. Aqui a posição do Rafa é a de 2027-28, entre quem continua no time. Toque em "Comparar" em duas escolas para o confronto.`;
